@@ -1,13 +1,13 @@
 ﻿# Read-only tests. Firewall operations below use in-memory doubles.
 $ErrorActionPreference = 'Stop'
-Set-Location -LiteralPath $PSScriptRoot
-Add-Type -Path .\AddressPlan.cs
-. .\Firewall.ps1
-$locations = [IO.File]::ReadAllText((Join-Path $PWD 'locations.json'))
-$aws = Get-Content -Raw .\ec2.json | ConvertFrom-Json
+$source = Join-Path (Split-Path -Parent $PSScriptRoot) 'src'
+Add-Type -Path (Join-Path $source 'AddressPlan.cs')
+. (Join-Path $source 'FirewallRules.ps1')
+$locations = [IO.File]::ReadAllText((Join-Path $source 'locations.json'))
+$aws = Get-Content -Raw -LiteralPath (Join-Path $source 'aws-ec2-ranges.json') | ConvertFrom-Json
 
 function Get-Plan($choice, $feed = $aws) {
-    .\Matchmaking.ps1 -Selection $choice -Locations $locations -FirewallCode 'unused' -PlanOnly -TestFeed $feed
+    & (Join-Path $source 'MatchmakingFilter.ps1') -Selection $choice -Locations $locations -FirewallCode 'unused' -PlanOnly -TestFeed $feed
 }
 function Test-AddressInRange([string]$Address,[string[]]$Ranges) {
     $bytes = [Net.IPAddress]::Parse($Address).GetAddressBytes()

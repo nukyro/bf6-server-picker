@@ -21,7 +21,7 @@ if ($Selection -ceq 'reset') {
 } elseif ($mode -cin 'city','only') {
     $chosen = @($values.Split(',') | Sort-Object -Unique)
     if (!$chosen.Count -or @($chosen | Where-Object { $_ -cnotin $data.aws }).Count) {
-        throw 'Выберите локации из списка.'
+        throw 'Choose locations from the list.'
     }
     $allowed = @{}
     $known = @{}
@@ -32,7 +32,7 @@ if ($Selection -ceq 'reset') {
             if ($place.aws -in $chosen) { $allowed[$key] = $true }
         }
     }
-    if ($mode -eq 'city' -and $chosen.Count -eq $data.Count) { throw 'Для всех локаций снимите фильтр.' }
+    if ($mode -eq 'city' -and $chosen.Count -eq $data.Count) { throw 'Disable the filter to allow all locations.' }
     $feed = if ($PlanOnly -and $TestFeed) { $TestFeed } else {
         $Snapshot | ConvertFrom-Json
     }
@@ -47,11 +47,11 @@ if ($Selection -ceq 'reset') {
         if ($entry.ip_prefix) { $seen[$group] = $true }
     }
     foreach ($key in $chosen) {
-        if (!$seen[$key]) { throw "Нет данных EC2 для $key. Фильтр не изменён." }
+        if (!$seen[$key]) { throw "No EC2 data for $key. The filter is unchanged." }
     }
     $ranges = $planner.BlockRanges($mode -eq 'city')
-} else { throw 'Некорректный режим фильтра.' }
-if ($mode -ne 'reset' -and !$ranges.Count) { throw 'Не удалось рассчитать диапазоны.' }
+} else { throw 'Invalid filter mode.' }
+if ($mode -ne 'reset' -and !$ranges.Count) { throw 'Could not calculate address ranges.' }
 if ($PlanOnly) {
     [pscustomobject]@{ Mode = $mode; Ranges = $ranges }
     return
@@ -61,7 +61,7 @@ if ($PlanOnly) {
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 try {
     if (!([Security.Principal.WindowsPrincipal]$identity).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        throw 'Для изменения фильтра нужны права администратора Windows.'
+        throw 'Changing the filter requires administrator privileges.'
     }
 } finally { $identity.Dispose() }
 Import-Module -Name (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\Modules\NetSecurity\NetSecurity.psd1') -ErrorAction Stop
@@ -70,7 +70,7 @@ $created = $false
 $mutex = [Threading.Mutex]::new($true, 'Global\BF6ServerPicker83a5ce8a', [ref]$created)
 if (!$created) {
     $mutex.Dispose()
-    throw 'Закройте старую утилиту регионов или дождитесь завершения предыдущей настройки.'
+    throw 'A filter update is already in progress. Wait for it to finish or close the other instance.'
 }
 try {
     $path = ''
@@ -84,7 +84,7 @@ try {
         if (!$path) {
             Add-Type -AssemblyName PresentationFramework
             $dialog = [Microsoft.Win32.OpenFileDialog]::new()
-            $dialog.Title = 'Выберите файл Battlefield 6'
+            $dialog.Title = 'Select the Battlefield 6 executable (bf6.exe)'
             $dialog.Filter = 'Battlefield 6 (bf6.exe)|bf6.exe'
             if (!$dialog.ShowDialog()) { return $false }
             $path = $dialog.FileName

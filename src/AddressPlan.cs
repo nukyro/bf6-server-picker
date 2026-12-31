@@ -27,10 +27,10 @@ namespace Bf6ServerPicker
                     IPAddress.IsLoopback(address) || address.IsIPv4MappedToIPv6 ||
                     address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any) ||
                     address.IsIPv6Multicast || (address.GetAddressBytes().Length == 4 && address.GetAddressBytes()[0] >= 224))
-                    throw new FormatException("Проверьте IP-адреса. Введите IPv4 или IPv6 без порта.");
+                    throw new FormatException("Enter a valid IPv4 or IPv6 address without a port number.");
                 string host = address.ToString();
                 if (!hosts.Contains(host)) hosts.Add(host);
-                if (hosts.Count > 16) throw new FormatException("Можно указать до 16 адресов.");
+                if (hosts.Count > 16) throw new FormatException("Enter up to 16 addresses.");
             }
             return hosts.ToArray();
         }
@@ -41,7 +41,7 @@ namespace Bf6ServerPicker
             byte[] bytes = IPAddress.Parse(parts[0]).GetAddressBytes();
             int bits = parts.Length == 1 ? bytes.Length * 8 : int.Parse(parts[1]);
             if (parts.Length > 2 || bits < 1 || bits > bytes.Length * 8)
-                throw new FormatException("Некорректная подсеть.");
+                throw new FormatException("Invalid subnet.");
             Node current = bytes.Length == 4 ? v4 : v6;
             for (int i = 0; i < bits; i++)
             {

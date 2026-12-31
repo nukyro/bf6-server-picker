@@ -9,10 +9,10 @@ function Get-PickerRules {
 }
 
 function Assert-GamePath([string]$Path) {
-    if ([string]::IsNullOrWhiteSpace($Path)) { throw 'Укажите путь к bf6.exe.' }
+    if ([string]::IsNullOrWhiteSpace($Path)) { throw 'Choose the path to bf6.exe.' }
     $file = Get-Item -LiteralPath $Path.Trim().Trim('"') -ErrorAction Stop
     if ($file -isnot [IO.FileInfo] -or $file.Name -ine 'bf6.exe' -or $file.FullName -notmatch '^[A-Za-z]:\\[^%]+$') {
-        throw 'Выберите файл bf6.exe на локальном диске.'
+        throw 'Select bf6.exe on a local drive.'
     }
     $file.FullName
 }
@@ -58,22 +58,23 @@ function Clear-PickerRules {
             Disable-NetFirewallRule -PolicyStore PersistentStore -Name $rule.Name -ErrorAction SilentlyContinue
         }
     }
-    if (@(Get-PickerRules).Count) { throw 'Не все правила удалены. Повторите отключение.' }
+    if (@(Get-PickerRules).Count) { throw 'Some rules remain. Select Disable filter again.' }
 }
 
 function Set-PickerRules([string]$GamePath, [string[]]$Ranges, [string]$Selection) {
     if ($Selection -eq 'reset') { Clear-PickerRules; return }
-    if (!$Ranges.Count) { throw 'Пустой список диапазонов.' }
+    if (!$Ranges.Count) { throw 'The address range list is empty.' }
     $GamePath = Assert-GamePath $GamePath
     $region = $Selection.Split('=')[0]
     if (@(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop | Where-Object {
         $_.Enabled -eq 'False' -or $_.AllowLocalFirewallRules -eq 'False'
-    }).Count) { throw 'Проверьте брандмауэр Windows. Для одного из профилей отключена защита или запрещены локальные правила.' }
+    }).Count) { throw 'A Windows firewall profile is disabled or does not allow local rules.' }
     $previous = @(Get-PickerRules)
     $enabledBefore = @($previous | Where-Object Enabled -eq 'True')
     $batch = [guid]::NewGuid().ToString('N')
     $new = [Collections.Generic.List[string]]::new()
     $count = [math]::Ceiling($Ranges.Count / 100)
+    # Keep the on-disk rule format compatible with existing filters.
     $description = "BF6v3 $Selection $count"
     try {
         $addresses = $Ranges
@@ -90,7 +91,7 @@ function Set-PickerRules([string]$GamePath, [string[]]$Ranges, [string]$Selectio
         if ($new.Count) {
             $active = @(Get-NetFirewallRule -Group $script:RuleGroup -PolicyStore ActiveStore -ErrorAction Stop |
                 Where-Object { $_.Name -in $new -and $_.Enabled -eq 'True' -and $_.Action -eq 'Block' })
-            if ($active.Count -ne $new.Count) { throw 'Windows не подтвердила все новые правила.' }
+            if ($active.Count -ne $new.Count) { throw 'Windows could not verify all new rules.' }
         }
         foreach ($rule in $enabledBefore) { Disable-NetFirewallRule -PolicyStore PersistentStore -Name $rule.Name -ErrorAction Stop }
     } catch {
@@ -103,7 +104,7 @@ function Set-PickerRules([string]$GamePath, [string[]]$Ranges, [string]$Selectio
             Enable-NetFirewallRule -PolicyStore PersistentStore -Name $rule.Name -ErrorAction SilentlyContinue -ErrorVariable +rollbackErrors
         }
         $rollbackFailure = $rollbackErrors | Where-Object { $_.CategoryInfo.Category -ne 'ObjectNotFound' } | Select-Object -First 1
-        if ($rollbackFailure) { throw "Обновление правил прервано. Проверьте состояние и нажмите «Снять фильтр». $rollbackFailure" }
+        if ($rollbackFailure) { throw "The rule update failed. Check the status and select Disable filter. $rollbackFailure" }
         throw $failure
     }
 

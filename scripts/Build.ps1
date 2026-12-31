@@ -8,7 +8,8 @@ foreach ($required in @($compiler, $automation)) {
 }
 
 $iconFile = Join-Path ([IO.Path]::GetTempPath()) ("bf6-picker-{0}.ico" -f [guid]::NewGuid().ToString('N'))
-Push-Location -LiteralPath $PSScriptRoot
+$root = Split-Path -Parent $PSScriptRoot
+Push-Location -LiteralPath (Join-Path $root 'src')
 try {
     $sizes = @(16, 32, 48, 64, 128)
     $images = foreach ($size in $sizes) {
@@ -67,13 +68,13 @@ try {
         foreach ($entry in $images) { $writer.Write([byte[]]$entry.Data) }
     } finally { $writer.Dispose() }
 
-    $output = Join-Path (Split-Path -Parent $PSScriptRoot) 'BF6 Server Picker.exe'
+    $output = Join-Path $root 'BF6 Server Picker.exe'
     $options = @(
         '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/codepage:65001',
         "/out:$output", "/win32icon:$iconFile", "/reference:$automation",
         '/reference:System.Windows.Forms.dll', '/reference:System.Net.Http.dll', '/reference:System.Drawing.dll'
     )
-    $resources = foreach ($file in 'Catalog.ps1','GamePing.ps1','Catalog.xaml','locations.json','Matchmaking.ps1','Firewall.ps1','ec2.json') { "/resource:$file,$file" }
+    $resources = foreach ($file in 'MainWindow.ps1','ServerBrowserOcr.ps1','MainWindow.xaml','locations.json','MatchmakingFilter.ps1','FirewallRules.ps1','aws-ec2-ranges.json') { "/resource:$file,$file" }
     & $compiler @options @resources Launcher.cs GameCapture.cs AddressPlan.cs LatencyProbe.cs
     if ($LASTEXITCODE -ne 0) { throw "C# compilation failed ($LASTEXITCODE)." }
     Get-Item -LiteralPath $output

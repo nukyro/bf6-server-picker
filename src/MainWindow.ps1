@@ -42,13 +42,10 @@ $state = @{
 $cityNames = @{}
 $locationData = $Locations | ConvertFrom-Json
 foreach ($location in $locationData) { $cityNames[$location.portal] = $location.city }
-$regionNames = [ordered]@{
-    'Europe'='Европа'; 'North America'='Северная Америка'; 'South America'='Южная Америка'
-    'Asia'='Азия'; 'Oceania'='Океания'; 'Africa'='Африка'; 'Middle East'='Ближний Восток'
-}
 $regionOptions = @($locationData | ForEach-Object group | Select-Object -Unique)
 $savePath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'BF6ServerPicker\servers.json'
 $folderPath = [IO.Path]::GetDirectoryName($savePath)
+# Settings store AWS identifiers independently of the display language.
 $settingsPath = Join-Path $folderPath 'picker3.json'
 $checks = @{}
 $pings = @{}
@@ -73,7 +70,7 @@ function Complete-Pings {
     foreach ($key in @($probes.Keys)) {
         $task = $probes[$key]
         if (!$task.IsCompleted) { continue }
-        $label = if ($task.Status -eq 'RanToCompletion' -and $task.Result -gt 0) { "$($task.Result) мс" } else { '—' }
+        $label = if ($task.Status -eq 'RanToCompletion' -and $task.Result -gt 0) { "$($task.Result) ms" } else { '—' }
         foreach ($t in $pings.Values) { if ($t.Tag -eq $key) { $t.Text = $label } }
         $probes.Remove($key)
     }
@@ -109,8 +106,8 @@ foreach ($place in $locationData) {
     $row.MinHeight = 59
     $panel = [Windows.Controls.DockPanel]::new()
     $row.Child = $panel
-    $only = New-QuietButton 'Только' $place.aws
-    $only.ToolTip = "Оставить только $($place.city) во всех регионах"
+    $only = New-QuietButton 'Only' $place.aws
+    $only.ToolTip = "Select only $($place.city) and clear all other locations"
     [Windows.Controls.DockPanel]::SetDock($only,'Right')
     $only.Add_Click({
         param($sender,$eventArgs)
@@ -120,7 +117,7 @@ foreach ($place in $locationData) {
     [void]$panel.Children.Add($only)
     $ping = New-Text '—'
     $ping.Tag = if ($probeGroups[$place.aws]) { $probeGroups[$place.aws] } else { $place.aws }
-    $ping.ToolTip = "Задержка до узла AWS $($ping.Tag). Это ориентир, пинг матча может отличаться."
+    $ping.ToolTip = "Latency to the $($ping.Tag) AWS endpoint. Your in-game ping may differ."
     $ping.FontFamily = 'Consolas'
     $ping.Foreground = $window.FindResource('Muted')
     $ping.TextAlignment = 'Right'
@@ -145,17 +142,16 @@ function Update-Group {
     if (!$currentGroup) { return }
     $ui.RegionTitle.Text = $currentGroup.Name
     $ui.PingNote.Text = switch ($currentGroup.Name) {
-        'Европа' { 'У Вены и Амстердама на GameServerPing общий замер с Франкфуртом. У Варшавы тот же замер, но отдельная сеть.' }
-        'Африка' { 'Йоханнесбург и Кейптаун на GameServerPing используют один узел AWS.' }
-        'Северная Америка' { 'Замер общий для Чикаго, Далласа и Колумбуса, для Атланты и Вашингтона, для Сиэтла и Орегона.' }
-        default { 'Пинг до узла AWS. Прочерк означает, что узел не ответил.' }
+        'Europe' { 'Warsaw and Frankfurt share a ping test but use separate network ranges.' }
+        'North America' { 'Chicago and Dallas share a test with Columbus. Atlanta shares one with Ashburn, and Seattle with Oregon.' }
+        default { 'Ping measures latency to AWS. A dash means the endpoint did not respond.' }
     }
     foreach ($row in $ui.Cities.Children) {
         $row.Visibility = if ($row.Child.Children[2].Tag.group -eq $currentGroup.Name) { 'Visible' } else { 'Collapsed' }
     }
     $ui.WholeGroup.Content = if (@($currentGroup.Places | Where-Object { !$checks[$_.aws].IsChecked }).Count) {
-        'Выбрать все'
-    } else { 'Снять все' }
+        'Select all'
+    } else { 'Deselect all' }
 }
 
 function Set-Indicator($text, $color) {
@@ -170,19 +166,19 @@ function Read-MatchmakingStatus {
         $rules = @(Get-PickerRules)
         $state.ResetAllowed = $rules.Count -gt 0
         $active = @($rules | Where-Object Enabled -eq 'True')
-        if (!$active.Count) { Set-Indicator 'Фильтр выключен' '#797979'; return }
+        if (!$active.Count) { Set-Indicator 'Filter off' '#797979'; return }
         $description = [string]$active[0].Description
         $batch = $active[0].Name.Split('-')[2]
         if (@($active | Where-Object { $_.Name.Split('-')[2] -ne $batch -or [string]$_.Description -ne $description }).Count) {
-            throw 'Разные наборы правил.'
+            throw 'Multiple sets of filter rules are active.'
         }
         if ($description -match '^BF6v3[ |]((?:only|city|ip)=[^ |]+)[ |](\d+)$') {
-            if ([int]$Matches[2] -ne $active.Count) { throw 'Неполный набор правил.' }
+            if ([int]$Matches[2] -ne $active.Count) { throw 'The active rule set is incomplete.' }
             $state.Active = $Matches[1]
             $mode,$value = $state.Active -split '=',2
             $keys = $value.Split(',')
             if ($mode -eq 'ip') {
-                Set-Indicator "Фильтр IP · $($keys.Count)" '#AED8B7'
+                Set-Indicator "IP filter · $($keys.Count)" '#AED8B7'
                 $ui.RegionStatus.ToolTip = $keys -join ', '
                 return
             }
@@ -196,13 +192,13 @@ function Read-MatchmakingStatus {
         $names = @($allowed | ForEach-Object group | Select-Object -Unique)
         $label = if ($allowed.Count -le 2) { $allowed.city -join ', ' }
             elseif ($names.Count -eq 1 -and $allowed.Count -eq @($locationData | Where-Object group -eq $names[0]).Count) { $names[0] }
-            else { "$($allowed.Count) локаций" }
-        $prefix = if ($mode -eq 'only') { 'Строгий фильтр' } else { 'Фильтр' }
+            else { "$($allowed.Count) locations" }
+        $prefix = if ($mode -eq 'only') { 'Strict filter' } else { 'Filter' }
         Set-Indicator "$prefix · $label" '#AED8B7'
         $ui.RegionStatus.ToolTip = "$prefix · " + ($allowed.city -join ', ')
     } catch {
         $state.ResetAllowed = $true
-        Set-Indicator 'Проверьте правила Windows' '#D8B38E'
+        Set-Indicator 'Check firewall rules' '#D8B38E'
     }
 }
 
@@ -217,41 +213,41 @@ function Update-RegionButtons {
     $ui.ClearSelection.IsEnabled = $idle -and $selected.Count -gt 0
     $ui.Hosts.IsEnabled = $idle
     $ui.ResetRegion.IsEnabled = $idle
-    $ui.ResetRegion.Content = if ($state.ResetAllowed) { 'Отключить фильтр' } else { 'Сбросить выбор' }
-    $ui.Note.Text = 'Матч выбирает EA. Правила Windows для bf6.exe действуют и после закрытия пикера.'
+    $ui.ResetRegion.Content = if ($state.ResetAllowed) { 'Disable filter' } else { 'Reset selection' }
+    $ui.Note.Text = 'EA assigns the match. The filter stays active after you close the app.'
     if ($ui.IpTab.IsChecked) {
-        $ui.ApplyRegion.Content = 'Применить IP'
-        $ui.HostStatus.Text = 'Введите IP-адрес сервера'
+        $ui.ApplyRegion.Content = 'Apply IP filter'
+        $ui.HostStatus.Text = 'Enter a server IP address.'
         if ($ui.Hosts.Text.Trim()) {
             try {
                 $addresses = [Bf6ServerPicker.AddressPlan]::ParseHosts($ui.Hosts.Text)
                 $state.Plan = 'ip=' + ($addresses -join ',')
-                $ui.HostStatus.Text = "Адресов в списке · $($addresses.Count)"
+                $ui.HostStatus.Text = "Addresses · $($addresses.Count)"
             } catch { $ui.HostStatus.Text = $_.Exception.GetBaseException().Message }
         }
-        $ui.Message.Text = 'Только указанные IP'
+        $ui.Message.Text = 'Allow only the listed IP addresses'
     } else {
-        $ui.ApplyRegion.Content = 'Применить в BF6'
-        $ui.Message.Text = 'Отметьте одну или несколько локаций'
+        $ui.ApplyRegion.Content = 'Apply to BF6'
+        $ui.Message.Text = 'Choose at least one location'
         if ($selected.Count) {
             $mode = if ($ui.Strict.IsChecked) { 'only' } else { 'city' }
-            $summary = if ($selected.Count -le 2) { $selected.city -join ', ' } else { "Выбрано локаций · $($selected.Count)" }
+            $summary = if ($selected.Count -le 2) { $selected.city -join ', ' } else { "$($selected.Count) locations selected" }
             $ui.Message.Text = $summary
             if ($selected.Count -lt $locationData.Count -or $ui.Strict.IsChecked) {
                 $state.Plan = "$mode=" + ($selected.aws -join ',')
-            } else { $ui.Message.Text = 'Выбраны все локации. Чтобы убрать ограничения, снимите фильтр.' }
+            } else { $ui.Message.Text = 'All locations selected. Disable the filter to remove restrictions.' }
         }
         if ($ui.ServersTab.IsChecked) {
-            $ui.Note.Text = 'Вход по названию доступен в игре. Кнопка справа применяет только локации.'
+            $ui.Note.Text = 'Join servers in BF6. Apply to BF6 only changes the location filter.'
         }
     }
     $ui.ApplyRegion.IsEnabled = $idle -and !!$state.Plan -and $state.Active -ne $state.Plan
     if (!$idle) {
-        $ui.Message.Text = if ($state.Request -eq 'reset') { 'Отключение фильтра…' } else { 'Обновление правил Windows…' }
+        $ui.Message.Text = if ($state.Request -eq 'reset') { 'Disabling filter…' } else { 'Updating firewall rules…' }
     }
     elseif ($state.Notice) { $ui.Message.Text = $state.Notice }
-    elseif ($state.Plan -and $state.Active -eq $state.Plan) { $ui.Message.Text = 'Этот фильтр уже применён' }
-    elseif ($state.Active) { $ui.Note.Text = 'Пока действует прежний фильтр. Примените новый выбор или отключите фильтр.' }
+    elseif ($state.Plan -and $state.Active -eq $state.Plan) { $ui.Message.Text = 'This filter is already active.' }
+    elseif ($state.Active) { $ui.Note.Text = 'The previous filter is still active. Apply your changes or disable it.' }
 }
 
 function Update-Selection {
@@ -266,13 +262,13 @@ function Update-Selection {
     $ui.RegionChoices.Items.Refresh()
     if ($index -ge 0 -and $ui.RegionChoices.SelectedIndex -ne $index) { $ui.RegionChoices.SelectedIndex = $index }
     Update-Group
-    $ui.RegionCount.Text = "ВЫБРАНО  $count"
+    $ui.RegionCount.Text = "SELECTED  $count"
     $ui.ClearSelection.IsEnabled = $count -gt 0
     $ui.ShowAll.IsEnabled = $count -gt 0
     $ui.ShowAll.IsChecked = $false
     $ui.SelectedList.Children.Clear()
     if (!$count) {
-        $empty = New-Text 'Отметьте города в списке слева.'
+        $empty = New-Text 'Select cities from the list.'
         $empty.Foreground = $window.FindResource('Muted')
         [void]$ui.SelectedList.Children.Add($empty)
     }
@@ -281,7 +277,7 @@ function Update-Selection {
         $row.MinHeight = 33
         $remove = New-QuietButton '×' $place.aws
         $remove.FontSize = 17
-        $remove.ToolTip = "Убрать $($place.city)"
+        $remove.ToolTip = "Remove $($place.city)"
         $remove.Add_Click({
             param($sender,$eventArgs)
             $checks[$sender.Tag].IsChecked = $false
@@ -293,15 +289,15 @@ function Update-Selection {
         [void]$ui.SelectedList.Children.Add($row)
     }
     $ui.ModeHint.Text = if ($ui.Strict.IsChecked) {
-        'Внешний UDP разрешён только для сетей EC2 выбранных городов. Возможны сбои входа и голосового чата.'
+        'Allow external UDP traffic only to EC2 networks in selected cities. This may interrupt matchmaking or voice chat.'
     } else {
-        'Блокируются известные сети EC2 остальных городов из списка. Другие адреса остаются доступны.'
+        'Block known EC2 networks in unselected cities. Other addresses stay reachable.'
     }
     if (!$SelfTest -and !$state.Loading) {
         try {
             [void][IO.Directory]::CreateDirectory($folderPath)
             [IO.File]::WriteAllText($settingsPath, (@{cities=@($state.Chosen | ForEach-Object aws);strict=$ui.Strict.IsChecked} | ConvertTo-Json))
-        } catch { $state.Notice = 'Не удалось сохранить выбор.' }
+        } catch { $state.Notice = 'Could not save your selection.' }
     }
     Update-RegionButtons
     Render-Catalog
@@ -312,7 +308,7 @@ function Reset-Choice {
     $ui.Hosts.Clear()
     $ui.Strict.IsChecked = $false
     Update-Selection
-    $state.Notice = 'Фильтр выключен. Выбор сброшен.'
+    $state.Notice = 'Filter off. Selection cleared.'
     Update-RegionButtons
 }
 
@@ -330,7 +326,7 @@ function Start-RegionChange([string]$Selection) {
             WindowStyle = 'Hidden'
         }
         $state.RegionWorker = Start-Process @options
-    } catch { $state.Notice = 'Настройка отменена. Для применения нужны права администратора.' }
+    } catch { $state.Notice = 'Update canceled. Changing the filter requires administrator approval.' }
     Update-RegionButtons
 }
 
@@ -346,24 +342,37 @@ function Complete-RegionChange {
     $state.Notice = switch ($code) {
         0 {
             if ($state.Request -eq 'reset') {
-                if (!$state.ResetAllowed) { Reset-Choice; 'Ограничения сняты. Перезапустите BF6, если игра открыта.' }
-                else { 'Проверьте правила Windows и повторите отключение.' }
-            } elseif ($state.Active -eq $state.Request) { 'Фильтр включён. Перезапустите BF6, если игра открыта.' }
-            else { 'Windows не подтвердила состояние фильтра.' }
+                if (!$state.ResetAllowed) { Reset-Choice; 'Filter disabled. Restart BF6 if it is running.' }
+                else { 'Check the firewall rules and select Disable filter again.' }
+            } elseif ($state.Active -eq $state.Request) { 'Filter active. Restart BF6 if it is running.' }
+            else { 'Windows could not verify the filter status.' }
         }
-        4 { 'Проверьте, включён ли брандмауэр Windows для всех профилей.' }
-        5 { 'Не удалось найти bf6.exe. Выберите исполняемый файл игры.' }
-        2 { 'Выбор файла отменён.' }
-        default { 'Ошибка настройки. Проверьте состояние фильтра.' }
+        4 { 'Check that all Windows Firewall profiles are enabled and allow local rules.' }
+        5 { 'Could not find bf6.exe. Select the game executable.' }
+        2 { 'File selection canceled.' }
+        default { 'Could not update the rules. Check the filter status.' }
     }
     Update-RegionButtons
 }
+
+# Older caches store localized display labels instead of stable city IDs.
+# Leave unknown locations unassigned until the next successful Portal refresh.
+function Get-StoredLocation([string]$Location) {
+    if ($Location -in $cityNames.Values -or $Location -in $regionOptions) { return $Location }
+    return '—'
+}
+
 if (!$SelfTest -and (Test-Path -LiteralPath $savePath)) {
     try {
         foreach ($favorite in ([IO.File]::ReadAllText($savePath) | ConvertFrom-Json)) {
-            if ($favorite.Key -and $favorite.Name) { $state.Favorites[$favorite.Key] = $favorite }
+            if ($favorite.Key -and $favorite.Name) {
+                $favorite.Source = 'Saved server'
+                $favorite.PingHint = 'No recent ping measurement.'
+                $favorite.Location = Get-StoredLocation $favorite.Location
+                $state.Favorites[$favorite.Key] = $favorite
+            }
         }
-    } catch { $ui.ActionStatus.Text = 'Не удалось прочитать сохранённые серверы.' }
+    } catch { $ui.ActionStatus.Text = 'Could not load saved servers.' }
 }
 
 $cachePath = Join-Path $folderPath 'catalog.json'
@@ -393,12 +402,12 @@ function Show-Server($Item) {
     $ui.GoToGame.IsEnabled = $null -ne $Item
     $ui.ToggleFavorite.IsEnabled = $null -ne $Item
     $ui.DetailSource.Text = if ($Item) { $Item.Source } else { '' }
-    $ui.DetailName.Text = if ($Item) { $Item.Name } else { 'Выберите сервер' }
+    $ui.DetailName.Text = if ($Item) { $Item.Name } else { 'Select a server' }
     $ui.DetailInfo.Text = if ($Item) {
-        (@($Item.Subtitle, $Item.Location, $Item.Players, $(if ($null -ne $Item.Ping) { "$($Item.Ping) мс · показание BF6" })) |
+        (@($Item.Subtitle, $Item.Location, $Item.Players, $(if ($null -ne $Item.Ping) { "$($Item.Ping) ms · BF6 ping" })) |
             Where-Object { $_ -and $_ -ne '—' }) -join "`n"
-    } else { 'В карточке появятся карта, локация и действия для входа в матч.' }
-    $ui.ToggleFavorite.Content = if ($Item -and $state.Favorites.ContainsKey($Item.Key)) { 'Убрать из избранного' } else { 'В избранное' }
+    } else { 'Select a server to see the map, location and options for joining.' }
+    $ui.ToggleFavorite.Content = if ($Item -and $state.Favorites.ContainsKey($Item.Key)) { 'Remove from favorites' } else { 'Add to favorites' }
     $image = if ($Item -and $Item.Image -match '^https://cdn\.gametools\.network/maps/bf6/[a-zA-Z0-9._/%-]+$') { $Item.Image } else { '' }
     if ($state.CurrentMap -eq $image) { return }
     $state.CurrentMap = $image
@@ -430,7 +439,7 @@ function Get-SelectionList {
         }
         $server.Ping = $null
         $server.PingText = '—'
-        $server.PingHint = 'Пинг появится, когда этот сервер виден в списке BF6.'
+        $server.PingHint = 'Ping appears when this server is visible in the BF6 server browser.'
         $server.Source = 'Portal'
     }
     $combined = @{}
@@ -464,9 +473,9 @@ function Get-SelectionList {
 
 function Render-Catalog {
     $items = @(Get-SelectionList)
-    $scope = if ($ui.ShowAll.IsChecked -or !$state.Chosen.Count) { 'Все локации' }
+    $scope = if ($ui.ShowAll.IsChecked -or !$state.Chosen.Count) { 'All locations' }
         elseif ($state.Chosen.Count -le 2) { $state.Chosen.city -join ', ' }
-        else { "Локаций · $($state.Chosen.Count)" }
+        else { "$($state.Chosen.Count) locations" }
     $ui.CatalogSummary.Text = "$scope   /   $($items.Count)"
     $ui.CatalogSummary.ToolTip = $scope
     $signature = ($items | ForEach-Object { "$($_.Key)|$($_.PingText)|$($_.Players)|$($_.Subtitle)|$($_.Source)|$($_.Location)" }) -join "`n"
@@ -484,14 +493,14 @@ function Render-Catalog {
     } else {
         $ui.Empty.Visibility = 'Visible'
         $ui.Empty.Text = if ($ui.MeasuredServers.IsChecked) {
-            'Откройте список серверов в BF6. Для строк без города включите «Все локации».'
+            'Open the server browser in BF6. Select All locations to include servers with no listed city.'
         } elseif ($ui.FavoriteServers.IsChecked) {
-            'Добавьте сервер в избранное или проверьте фильтры.'
+            'Add a server to your favorites or adjust the filters.'
         } elseif ($state.Pending.Count -and !$state.Feed.Count) {
-            'Загружаем серверы Portal…'
+            'Loading Portal servers…'
         } elseif ($state.Chosen.Count -and !$ui.ShowAll.IsChecked) {
-            'Нет совпадений. Включите «Все локации», чтобы увидеть и серверы без указанного города.'
-        } else { 'Серверов по этим условиям нет.' }
+            'No matches. Select All locations to include servers with no listed city.'
+        } else { 'No servers match your filters.' }
     }
 }
 
@@ -499,7 +508,7 @@ function Start-Feed {
     if ($state.Pending.Count) { return }
     $state.LastQuery = Get-Date
     $ui.Refresh.IsEnabled = $false
-    $ui.FeedStatus.Text = 'Portal · обновление…'
+    $ui.FeedStatus.Text = 'Portal · Refreshing…'
     foreach ($region in 'all','eu','nam','sam','asia','oc','afr') {
         $state.Pending[$region] = [Bf6ServerPicker.LatencyProbe]::ServersAsync($region)
     }
@@ -518,7 +527,7 @@ function Complete-Feed {
         foreach ($item in $data.servers) {
             if (!$item.serverId -or [string]::IsNullOrWhiteSpace($item.prefix)) { continue }
             $key = "portal:$($item.serverId)"
-            $region = if ($item.region -and $regionNames.Contains($item.region)) { $regionNames[$item.region] } else { $item.region }
+            $region = [string]$item.region
             $city = if ($item.regionId) { $cityNames[$item.regionId] }
             $new[$key] = [pscustomobject]@{
                 Key = $key; Name = $item.prefix; Source = 'Portal'; Region = $region
@@ -526,7 +535,7 @@ function Complete-Feed {
                 Subtitle = (@($item.currentMap, $item.mode) | Where-Object { $_ }) -join ' · '
                 Image = $item.url; Players = "$($item.playerAmount)/$($item.maxPlayers)"
                 PlayerCount = [int]$item.playerAmount; FreeSlots = [int]$item.maxPlayers - [int]$item.playerAmount
-                Ping = $null; PingText = '—'; PingHint = 'Пинг появится, когда этот сервер виден в списке BF6.'
+                Ping = $null; PingText = '—'; PingHint = 'Ping appears when this server is visible in the BF6 server browser.'
             }
         }
     }
@@ -540,13 +549,14 @@ function Complete-Feed {
                 [IO.File]::WriteAllText($cachePath, (ConvertTo-Json -InputObject @($new.Values) -Depth 3 -Compress))
             } catch { }
         }
-        $partial = if ($received -lt 7) { ' · частично' } else { '' }
-        $ui.FeedStatus.Text = "Portal · $($new.Count) серверов в выборке$partial"
+        $partial = if ($received -lt 7) { ' · Partial results' } else { '' }
+        $ui.FeedStatus.Text = "Portal · $($new.Count) servers$partial"
     } else {
         if (!$SelfTest -and !$state.Feed.Count -and [IO.File]::Exists($cachePath)) {
             try {
                 foreach ($entry in ([IO.File]::ReadAllText($cachePath) | ConvertFrom-Json)) {
                     if ($entry.Key -like 'portal:*' -and $entry.Name) {
+                        $entry.Location = Get-StoredLocation $entry.Location
                         $entry.Players = '—'
                         $entry.PlayerCount = $null
                         $entry.FreeSlots = $null
@@ -556,7 +566,7 @@ function Complete-Feed {
                 }
             } catch { }
         }
-        $ui.FeedStatus.Text = if ($state.Feed.Count) { 'Portal недоступен · сохранённый список' } else { 'Portal недоступен · нажмите «Обновить Portal»' }
+        $ui.FeedStatus.Text = if ($state.Feed.Count) { 'Portal unavailable · Showing saved results' } else { 'Portal unavailable · Select Refresh Portal to retry' }
     }
     Render-Catalog
 }
@@ -577,10 +587,10 @@ function Add-GameReadings($Rows) {
             $free = [int]$Matches[2] - $current
         }
         $state.Game[$key] = [pscustomobject]@{
-            Key = $key; Code = $group.Name; Name = $row.Name; Source = 'Список BF6'; Region = ''; Location = '—'
-            Subtitle = $(if ($row.Subtitle) { $row.Subtitle } else { 'Из списка BF6' }); Image = ''; Players = $players
+            Key = $key; Code = $group.Name; Name = $row.Name; Source = 'BF6 browser'; Region = ''; Location = '—'
+            Subtitle = $(if ($row.Subtitle) { $row.Subtitle } else { 'In-game server browser' }); Image = ''; Players = $players
             PlayerCount = $current; FreeSlots = $free; Seen = $now
-            Ping = [int]$row.Milliseconds; PingText = "$($row.Milliseconds) мс"; PingHint = 'Значение из списка серверов игры.'
+            Ping = [int]$row.Milliseconds; PingText = "$($row.Milliseconds) ms"; PingHint = 'Read from the in-game server browser.'
         }
     }
     Render-Catalog
@@ -595,10 +605,10 @@ function Start-GameRead {
     [void]$state.Worker.AddScript($OcrCode, $false).AddStatement().AddScript({
         $ErrorActionPreference = 'Stop'
         $bytes = [Bf6ServerPicker.GameCapture]::CaptureForegroundGame()
-        if (!$bytes) { return [pscustomobject]@{ Rows = @(); State = 'Снимок недоступен · попробуйте безрамочный режим' } }
+        if (!$bytes) { return [pscustomobject]@{ Rows = @(); State = 'Capture unavailable · Try borderless mode' } }
         try {
             $rows = @(Get-Bf6VisibleServerRows (Read-Bf6Image $bytes))
-            [pscustomobject]@{ Rows = $rows; State = 'Ожидаем список серверов в BF6' }
+            [pscustomobject]@{ Rows = $rows; State = 'Waiting for the BF6 server browser' }
         } catch { [pscustomobject]@{ Rows = @(); State = $_.Exception.Message } }
     }.ToString())
     $state.Read = $state.Worker.BeginInvoke()
@@ -610,12 +620,12 @@ function Complete-GameRead {
         $result = $state.Worker.EndInvoke($state.Read) | Select-Object -First 1
         if ($result.Rows.Count) {
             Add-GameReadings $result.Rows
-            $ui.GameStatus.Text = "BF6 · $($state.Game.Count) с пингом · $(Get-Date -Format 'HH:mm')"
+            $ui.GameStatus.Text = "BF6 · $($state.Game.Count) with ping · $(Get-Date -Format 'HH:mm')"
         } elseif (!$state.Game.Count) {
-            $ui.GameStatus.Text = if ($result.State -like 'Снимок недоступен*') { $result.State } else { 'Откройте список серверов в BF6' }
+            $ui.GameStatus.Text = if ($result.State -like 'Capture unavailable*') { $result.State } else { 'Open the server browser in BF6' }
         }
     } catch {
-        $ui.GameStatus.Text = 'Распознавание списка BF6 недоступно'
+        $ui.GameStatus.Text = 'Could not read the BF6 server browser'
     } finally {
         $state.Worker.Dispose()
         $state.Read = $null
@@ -664,11 +674,11 @@ $ui.GoToGame.Add_Click({
         [Windows.Clipboard]::SetText($state.Current.Name)
         $focused = [Bf6ServerPicker.GameCapture]::FocusGame()
         $ui.ActionStatus.Text = if ($focused) {
-            'Название в буфере обмена. Вставьте его в поиск списка серверов.'
+            'Name copied. Paste it into the server search box.'
         } else {
-            'Название скопировано. Откройте список серверов BF6 и вставьте его в поиск.'
+            'Name copied. Open the BF6 server browser and paste it into the search box.'
         }
-    } catch { $ui.ActionStatus.Text = 'Не удалось скопировать название. Попробуйте ещё раз.' }
+    } catch { $ui.ActionStatus.Text = 'Could not copy the server name. Try again.' }
 })
 $ui.ToggleFavorite.Add_Click({
     $item = $state.Current
@@ -677,14 +687,14 @@ $ui.ToggleFavorite.Add_Click({
     if ($previous) { $state.Favorites.Remove($item.Key) }
     else {
         $state.Favorites[$item.Key] = [pscustomobject]@{
-            Key = $item.Key; Name = $item.Name; Source = 'Сохранённый сервер'; Region = $item.Region
+            Key = $item.Key; Name = $item.Name; Source = 'Saved server'; Region = $item.Region
             Location = $item.Location; Subtitle = $item.Subtitle; Players = '—'; Image = $item.Image
-            PlayerCount = $null; FreeSlots = $null; Ping = $null; PingText = '—'; PingHint = 'Свежего замера нет.'
+            PlayerCount = $null; FreeSlots = $null; Ping = $null; PingText = '—'; PingHint = 'No recent ping measurement.'
         }
     }
     try { Commit-Favorites } catch {
         if ($previous) { $state.Favorites[$item.Key] = $previous } else { $state.Favorites.Remove($item.Key) }
-        $ui.ActionStatus.Text = 'Не удалось сохранить избранное.'
+        $ui.ActionStatus.Text = 'Could not save favorites.'
     }
     Render-Catalog
     Show-Server $state.Current
@@ -699,7 +709,7 @@ $timer.Add_Tick({
     $expired = @($state.Game.Values | Where-Object { ([datetime]::Now - $_.Seen).TotalMinutes -gt 3 })
     if ($expired.Count) {
         foreach ($server in $expired) { $state.Game.Remove($server.Key) }
-        if (!$state.Game.Count) { $ui.GameStatus.Text = 'Откройте список серверов в BF6 для свежего пинга' }
+        if (!$state.Game.Count) { $ui.GameStatus.Text = 'Open the BF6 server browser to refresh ping' }
         Render-Catalog
     }
 })
@@ -714,7 +724,7 @@ $window.Add_SourceInitialized({
 
 Show-Server $null
 $state.Loading = $true
-if ($SelfTest) { Set-Indicator 'Фильтр выключен' '#888888' } else { Read-MatchmakingStatus }
+if ($SelfTest) { Set-Indicator 'Filter off' '#888888' } else { Read-MatchmakingStatus }
 $keys = @()
 if (!$SelfTest -and [IO.File]::Exists($settingsPath)) {
     try {
@@ -735,12 +745,15 @@ $ui.RegionChoices.SelectedIndex = if ($first) { [array]::IndexOf($regionOptions,
 Update-Selection
 $state.Loading = $false
 if ($state.Active -match '^ip=(.+)$') { $ui.Hosts.Text = $Matches[1]; $ui.IpTab.IsChecked = $true }
-$ui.GameStatus.Text = 'Откройте список серверов в BF6 для замера пинга'
+$ui.GameStatus.Text = 'Open the BF6 server browser to measure ping'
 if ($SelfTest) {
     function Test-Click($b) {
         $b.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     }
     if ($ui.ApplyRegion.IsEnabled) { throw 'Empty filter enabled.' }
+    if ($locationData.Count -ne 24 -or $groups.Count -ne 7) { throw 'Unexpected location count.' }
+    if ($ui.RegionTitle.Text -ne 'Europe' -or $ui.ApplyRegion.Content -ne 'Apply to BF6') { throw 'Unexpected location view.' }
+    if (!(Test-Bf6BrowserTitle 'Browse Servers') -or !(Test-Bf6BrowserTitle 'Server Browser')) { throw 'Browser heading not recognized.' }
     Test-Click $ui.WholeGroup
     if ($state.Chosen.Count -ne 7) { throw 'Region selection failed.' }
     Test-Click $ui.Cities.Children[0].Child.Children[0]
@@ -754,43 +767,25 @@ if ($SelfTest) {
     if ($state.Plan -ne 'only=eu-central-1') { throw 'Removal failed.' }
     $ui.IpTab.IsChecked = $true
     $ui.Hosts.Text = 'bad'
-    if ($ui.ApplyRegion.IsEnabled) { throw 'Invalid host accepted.' }
+    if ($ui.ApplyRegion.IsEnabled -or $ui.HostStatus.Text -notlike 'Enter a valid IPv4*') { throw 'IP validation failed.' }
     $ui.Hosts.Text = '192.0.2.1, 2001:db8::1'
     if ($state.Plan -ne 'ip=192.0.2.1,2001:db8::1') { throw 'Host mode failed.' }
     $ui.LocationsTab.IsChecked = $true
     $ui.RegionChoices.SelectedIndex = 0
-    if ($env:BF6_PICKER_PREVIEW -eq '1') {
-        $window.ShowActivated = $false
-        $window.ShowInTaskbar = $false
-        $window.Left = -20000
-        $window.WindowStartupLocation = 'Manual'
-        $window.Show()
-        function Save-Preview($name) {
-            $window.UpdateLayout()
-            $root = $window.Content
-            $image = [Windows.Media.Imaging.RenderTargetBitmap]::new([int]$root.ActualWidth,[int]$root.ActualHeight,96,96,[Windows.Media.PixelFormats]::Pbgra32)
-            $image.Render($root)
-            $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
-            $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($image))
-            $stream = [IO.File]::Create((Join-Path ([IO.Path]::GetDirectoryName($ExecutablePath)) $name))
-            try { $encoder.Save($stream) } finally { $stream.Dispose() }
-        }
-        Save-Preview 'Локации.png'
-    }
     $ui.ServersTab.IsChecked = $true
     $deadline = [Diagnostics.Stopwatch]::StartNew()
     while ($state.Pending.Count -and $deadline.Elapsed.TotalSeconds -lt 12) {
         Complete-Feed
         Start-Sleep -Milliseconds 80
     }
-    if (!$state.Feed.Count) { throw 'Portal catalogue is empty.' }
-    if (@($ui.Servers.Items | Where-Object Location -ne 'Франкфурт').Count) { throw 'City filter failed.' }
+    if (!$state.Feed.Count) { throw 'Portal catalog is empty.' }
+    if (@($ui.Servers.Items | Where-Object Location -ne 'Frankfurt').Count) { throw 'City filter failed.' }
     $filtered = $ui.Servers.Items.Count
-    if ($env:BF6_PICKER_PREVIEW -eq '1') { Save-Preview 'Серверы.png' }
     $ui.ShowAll.IsChecked = $true
     Render-Catalog
-    if ($ui.Servers.Items.Count -ne $state.Feed.Count) { throw 'Full catalogue failed.' }
-    $example = $state.Feed.Values | Select-Object -First 1
+    if ($ui.Servers.Items.Count -ne $state.Feed.Count) { throw 'Full catalog failed.' }
+    $example = $state.Feed.Values | Where-Object { (Get-Bf6NameKey $_.Name).Length -ge 4 } | Select-Object -First 1
+    if (!$example) { throw 'The catalog did not contain a usable server name.' }
     Add-GameReadings @([pscustomobject]@{Name=$example.Name; Milliseconds=37; Players=$example.Players})
     $ui.MeasuredServers.IsChecked = $true
     if ($ui.Servers.Items.Count -ne 1 -or $ui.Servers.Items[0].Ping -ne 37) { throw 'Game ping integration failed.' }
@@ -798,10 +793,11 @@ if ($SelfTest) {
     $ui.RegionChoices.SelectedIndex = 3
     $tokyoRow = @($ui.Cities.Children | Where-Object { $_.Child.Children[0].Tag -eq 'ap-northeast-1' })[0]
     Test-Click $tokyoRow.Child.Children[0]
-    if ($state.Plan -ne 'only=ap-northeast-1' -or $ui.RegionTitle.Text -ne 'Азия') { throw 'Tokyo selection failed' }
+    if ($state.Plan -ne 'only=ap-northeast-1' -or $ui.RegionTitle.Text -ne 'Asia') { throw 'Tokyo selection failed' }
     $state.ResetAllowed = $false
     Reset-Choice
     if ($state.Plan -or $state.Chosen.Count -or $ui.ApplyRegion.IsEnabled -or !$ui.ResetRegion.IsEnabled) { throw 'Reset failed' }
+    if ($ui.ResetRegion.Content -ne 'Reset selection' -or $ui.RegionStatus.Text -ne 'Filter off') { throw 'Unexpected filter status.' }
     $window.Close()
     if ($window.Title -ne "BF6 Server Picker v$AppVersion" -or $window.FindName('VersionLabel').Text -ne "v$AppVersion") {
         throw 'Incorrect app version in window.'

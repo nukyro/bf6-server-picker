@@ -16,9 +16,9 @@ function Get-Bf6OcrWords([Windows.Media.Imaging.BitmapSource]$Image, [string]$La
     $culture = [Windows.Globalization.Language, Windows.Foundation, ContentType=WindowsRuntime]::new($Language)
     $engine = $engineType::TryCreateFromLanguage($culture)
     if (!$engine) { $engine = $engineType::TryCreateFromUserProfileLanguages() }
-    if (!$engine) { throw 'Добавьте распознавание русского или английского языка в настройках языка Windows.' }
+    if (!$engine) { throw 'Install the English OCR language pack in Windows Settings.' }
     $dimension = [Math]::Max($Image.PixelWidth, $Image.PixelHeight)
-    if ($dimension -lt 600) { throw 'Нужен снимок всего списка серверов, с названиями и пингом.' }
+    if ($dimension -lt 600) { throw 'Show the entire server list, including names and ping.' }
     $scale = [Math]::Min(1900.0, $engineType::MaxImageDimension) / $dimension
     if ([Math]::Abs($scale - 1) -gt 0.05) {
         $Image = [Windows.Media.Imaging.TransformedBitmap]::new($Image, [Windows.Media.ScaleTransform]::new($scale, $scale))
@@ -52,12 +52,14 @@ function Get-Bf6OcrWords([Windows.Media.Imaging.BitmapSource]$Image, [string]$La
 }
 
 function Test-Bf6BrowserTitle([string]$Text) {
-    $Text -match '(?i)\b(?:browse\s+servers|server\s+browser|(?:список|браузер|поиск|просмотр|обзор)\s+серверов)\b'
+    # Also recognize the Russian in-game heading when the game and picker use different languages.
+    $localizedTitle = '(?:\u0441\u043f\u0438\u0441\u043e\u043a|\u0431\u0440\u0430\u0443\u0437\u0435\u0440|\u043f\u043e\u0438\u0441\u043a|\u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440|\u043e\u0431\u0437\u043e\u0440)\s+\u0441\u0435\u0440\u0432\u0435\u0440\u043e\u0432'
+    $Text -match "(?i)\b(?:browse\s+servers|server\s+browser|$localizedTitle)\b"
 }
 
 function Get-Bf6ServerRows($Ocr, $Alternate) {
     if (!(Test-Bf6BrowserTitle $Ocr.Text)) {
-        throw 'Откройте список серверов Battlefield 6 и захватите весь экран с заголовком списка.'
+        throw 'Open the Battlefield 6 server browser and keep the title and server list visible.'
     }
     $width = $Ocr.Width
     $anchors = @(foreach ($word in $Ocr.Words) {

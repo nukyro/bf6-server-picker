@@ -141,9 +141,9 @@
           <TextBlock x:Name="VersionLabel" FontFamily="Consolas" FontSize="12" Foreground="#999999" Margin="9,6,0,0" VerticalAlignment="Center"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" TextElement.FontWeight="SemiBold" TextElement.FontSize="15">
-          <RadioButton x:Name="LocationsTab" Content="Локации" GroupName="Page" IsChecked="True"/>
-          <RadioButton x:Name="ServersTab" Content="Серверы" GroupName="Page"/>
-          <RadioButton x:Name="IpTab" Content="По IP" GroupName="Page"/>
+          <RadioButton x:Name="LocationsTab" Content="Locations" GroupName="Page" IsChecked="True"/>
+          <RadioButton x:Name="ServersTab" Content="Servers" GroupName="Page"/>
+          <RadioButton x:Name="IpTab" Content="IP filter" GroupName="Page"/>
         </StackPanel>
         <DockPanel VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0,0,0">
           <Ellipse x:Name="Led" Width="7" Height="7" Fill="#888888" Margin="0,0,9,0"/>
@@ -152,11 +152,11 @@
       </DockPanel>
     </Border>
     <Grid x:Name="Places" Grid.Row="1">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="205"/><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
       <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Background="#0E0E0E">
         <DockPanel Margin="12,19,12,10">
-          <TextBlock DockPanel.Dock="Top" Text="РЕГИОН" Style="{StaticResource Section}" Margin="13,9,0,17"/>
-          <ListBox x:Name="RegionChoices" Background="#0E0E0E" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Регионы">
+          <TextBlock DockPanel.Dock="Top" Text="REGION" Style="{StaticResource Section}" Margin="13,9,0,17"/>
+          <ListBox x:Name="RegionChoices" Background="#0E0E0E" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Regions">
             <ListBox.Template><ControlTemplate TargetType="ListBox">
               <ScrollViewer Background="#0E0E0E" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <ItemsPresenter/>
@@ -173,11 +173,11 @@
           </ListBox>
         </DockPanel>
       </Border>
-      <DockPanel Grid.Column="1" Margin="28,20,28,12">
+      <DockPanel Grid.Column="1" Margin="22,20,22,12">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
           <Button x:Name="WholeGroup" DockPanel.Dock="Right" Style="{StaticResource Quiet}" VerticalAlignment="Center"/>
-          <Button x:Name="Probe" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Пинг AWS" Margin="0,0,6,0" ToolTip="Повторить замер до регионального узла AWS. Задержка в матче может отличаться."/>
-          <TextBlock x:Name="RegionTitle" FontSize="25" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <Button x:Name="Probe" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Test ping" Margin="0,0,6,0" ToolTip="Measure latency to AWS again. In-game ping may differ."/>
+          <TextBlock x:Name="RegionTitle" FontSize="23" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </DockPanel>
         <TextBlock x:Name="PingNote" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#A1A1A1" FontSize="12"/>
         <ScrollViewer x:Name="CityScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -187,12 +187,12 @@
       <Border Grid.Column="2" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Background="#101010">
         <DockPanel Margin="23,23,23,21">
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-            <Button DockPanel.Dock="Right" x:Name="ClearSelection" Content="Очистить" Style="{StaticResource Quiet}"/>
+            <Button DockPanel.Dock="Right" x:Name="ClearSelection" Content="Clear" Style="{StaticResource Quiet}"/>
             <TextBlock x:Name="RegionCount" Style="{StaticResource Section}"/>
           </DockPanel>
           <StackPanel DockPanel.Dock="Bottom">
             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,14,0,16"/>
-            <CheckBox x:Name="Strict" Content="Строгий фильтр" FontWeight="SemiBold" FontSize="14" Foreground="#F6F6F6"/>
+            <CheckBox x:Name="Strict" Content="Strict filter" FontWeight="SemiBold" FontSize="14" Foreground="#F6F6F6"/>
             <TextBlock x:Name="ModeHint" Foreground="#ACACAC" TextWrapping="Wrap" LineHeight="18" Margin="0,8,0,0"/>
           </StackPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -203,12 +203,12 @@
     </Grid>
     <ScrollViewer Grid.Row="1" x:Name="IpPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="34,32" MaxWidth="610">
-        <TextBlock Text="Адреса серверов" FontSize="26" FontWeight="SemiBold"/>
+        <TextBlock Text="Server IP addresses" FontSize="26" FontWeight="SemiBold"/>
         <TextBlock Margin="0,10,0,15" Foreground="#BBBBBB" TextWrapping="Wrap" LineHeight="20"
-          Text="Введите от 1 до 16 адресов IPv4 или IPv6 без порта. Разделяйте их запятыми или переносом строки. В каталоге Portal IP-адреса не публикуются."/>
-        <TextBox x:Name="Hosts" FontFamily="Consolas" FontSize="16" Height="134" MaxLength="700" VerticalContentAlignment="Top" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="IP-адреса серверов"/>
+          Text="Enter 1 to 16 IPv4 or IPv6 addresses without port numbers. Separate them with commas or line breaks. The Portal catalog does not list server IP addresses."/>
+        <TextBox x:Name="Hosts" FontFamily="Consolas" FontSize="16" Height="134" MaxLength="700" VerticalContentAlignment="Top" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Server IP addresses"/>
         <TextBlock x:Name="HostStatus" Margin="0,10,0,17" Foreground="#DDDDDD" TextWrapping="Wrap"/>
-        <TextBlock Foreground="#AAAAAA" TextWrapping="Wrap" LineHeight="20" Text="Этот список заменит фильтр локаций. Игра сможет отправлять внешний UDP-трафик только на эти адреса. Подбор и голосовой чат могут перестать работать. Один IP может обслуживать несколько матчей."/>
+        <TextBlock Foreground="#AAAAAA" TextWrapping="Wrap" LineHeight="20" Text="Applying this list replaces the location filter. BF6 can send external UDP traffic only to these addresses. This may interrupt matchmaking or voice chat. Several matches can share one IP address."/>
       </StackPanel>
     </ScrollViewer>
     <Grid Grid.Row="1" x:Name="Catalog" Visibility="Collapsed" Margin="24,16,24,12">
@@ -216,22 +216,22 @@
         <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="0"/><RowDefinition/><RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
       <DockPanel Margin="0,0,0,11">
-        <Button DockPanel.Dock="Right" x:Name="Refresh" Content="Обновить Portal"/>
-        <CheckBox x:Name="ShowAll" DockPanel.Dock="Right" Content="Все локации" VerticalAlignment="Center" Margin="8,0,20,0" Foreground="#DDDDDD"/>
+        <Button DockPanel.Dock="Right" x:Name="Refresh" Content="Refresh Portal"/>
+        <CheckBox x:Name="ShowAll" DockPanel.Dock="Right" Content="All locations" VerticalAlignment="Center" Margin="8,0,20,0" Foreground="#DDDDDD"/>
         <TextBlock x:Name="CatalogSummary" FontSize="17" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,0,0,8">
       <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-          <RadioButton x:Name="AllServers" Content="Все" GroupName="View" IsChecked="True"/>
-          <RadioButton x:Name="MeasuredServers" Content="С пингом BF6" GroupName="View"/>
-          <RadioButton x:Name="FavoriteServers" Content="Избранное" GroupName="View"/>
+          <RadioButton x:Name="AllServers" Content="All" GroupName="View" IsChecked="True"/>
+          <RadioButton x:Name="MeasuredServers" Content="With BF6 ping" GroupName="View"/>
+          <RadioButton x:Name="FavoriteServers" Content="Favorites" GroupName="View"/>
         </StackPanel>
-        <CheckBox x:Name="HasSlots" DockPanel.Dock="Right" Content="Есть места" Foreground="{StaticResource Muted}"
+        <CheckBox x:Name="HasSlots" DockPanel.Dock="Right" Content="Open slots" Foreground="{StaticResource Muted}"
                   VerticalAlignment="Center" Margin="12,1,2,0"/>
         <Grid Margin="12,4,0,0" Height="31" VerticalAlignment="Center">
-          <TextBox x:Name="Search" ToolTip="Поиск по серверу, карте или режиму" AutomationProperties.Name="Поиск серверов"/>
-          <TextBlock Text="Поиск по серверу, карте или режиму" Foreground="{StaticResource Muted}" IsHitTestVisible="False"
+          <TextBox x:Name="Search" ToolTip="Search by server, map or mode" AutomationProperties.Name="Search servers"/>
+          <TextBlock Text="Search by server, map or mode" Foreground="{StaticResource Muted}" IsHitTestVisible="False"
                      Margin="11,0,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
             <TextBlock.Style><Style TargetType="TextBlock">
               <Setter Property="Visibility" Value="Collapsed"/>
@@ -249,14 +249,14 @@
         <DockPanel>
           <Grid DockPanel.Dock="Top" Margin="12,10,22,10" TextElement.Foreground="{StaticResource Muted}">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="64"/><ColumnDefinition Width="76"/></Grid.ColumnDefinitions>
-            <TextBlock Text="Сервер / карта"/>
-            <TextBlock Grid.Column="1" Text="Локация"/>
-            <TextBlock Grid.Column="2" Text="Игроки"/>
-            <TextBlock Grid.Column="3" Text="Пинг BF6" TextAlignment="Right"/>
+            <TextBlock Text="Server / map"/>
+            <TextBlock Grid.Column="1" Text="Location"/>
+            <TextBlock Grid.Column="2" Text="Players"/>
+            <TextBlock Grid.Column="3" Text="BF6 ping" TextAlignment="Right"/>
           </Grid>
           <TextBlock x:Name="Empty" DockPanel.Dock="Top" Margin="14,13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
           <ListBox x:Name="Servers" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                   ScrollViewer.VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Серверы Battlefield 6">
+                   ScrollViewer.VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Battlefield 6 servers">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <Grid>
@@ -284,9 +284,9 @@
             <TextBlock x:Name="DetailSource" Foreground="{StaticResource Accent}" FontSize="11" Margin="0,0,0,4"/>
             <TextBlock x:Name="DetailName" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <TextBlock x:Name="DetailInfo" Foreground="{StaticResource Muted}" Margin="0,7,0,13" TextWrapping="Wrap"/>
-            <Button x:Name="GoToGame" Content="Копировать и перейти в BF6" FontWeight="SemiBold"
+            <Button x:Name="GoToGame" Content="Copy name and switch to BF6" FontWeight="SemiBold"
                     Background="{StaticResource Accent}" Foreground="#111111" BorderBrush="{StaticResource Accent}"/>
-            <Button x:Name="ToggleFavorite" Content="В избранное" Margin="0,6,0,0"/>
+            <Button x:Name="ToggleFavorite" Content="Add to favorites" Margin="0,6,0,0"/>
             <TextBlock x:Name="ActionStatus" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
                        AutomationProperties.LiveSetting="Polite"/>
           </StackPanel>
@@ -303,8 +303,8 @@
     <Border Grid.Row="2" Background="#101010" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="25,18">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="ResetRegion" Content="Отключить фильтр" ToolTip="Удалить все правила пикера и сбросить выбор" Height="41" Margin="16,0,10,0"/>
-          <Button x:Name="ApplyRegion" Content="Применить в BF6" Height="41" MinWidth="166"
+          <Button x:Name="ResetRegion" Content="Disable filter" ToolTip="Remove all picker rules and clear the selection" Height="41" Margin="16,0,10,0"/>
+          <Button x:Name="ApplyRegion" Content="Apply to BF6" Height="41" MinWidth="166"
                   Background="#F3F3F3" Foreground="#111111" FontWeight="SemiBold"/>
         </StackPanel>
         <StackPanel VerticalAlignment="Center">

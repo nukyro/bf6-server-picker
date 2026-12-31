@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("BF6 Server Picker")]
 [assembly: AssemblyProduct("BF6 Server Picker")]
-[assembly: AssemblyDescription("Battlefield 6 server catalogue")]
+[assembly: AssemblyDescription("Matchmaking filters and a Portal server browser for Battlefield 6")]
 [assembly: AssemblyVersion(Launcher.AppVersion)]
 [assembly: AssemblyFileVersion(Launcher.AppVersion)]
 [assembly: AssemblyInformationalVersion(Launcher.AppVersion)]
@@ -21,6 +21,8 @@ internal static class Launcher
     [STAThread]
     private static int Main(string[] args)
     {
+        var english = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+        Thread.CurrentThread.CurrentUICulture = english;
         bool selfTest = Array.IndexOf(args, "--self-test") >= 0;
         string executable = Assembly.GetExecutingAssembly().Location;
 
@@ -36,7 +38,7 @@ internal static class Launcher
             if (args.Length > 0 && args[0] == "--filter")
             {
                 if (args.Length != 2 || args[1].Length > 900)
-                    throw new ArgumentException("Выберите локации в окне пикера.");
+                    throw new ArgumentException("Choose locations in the app first.");
                 selection = args[1];
             }
             return RunPicker(executable, selfTest, selection);
@@ -45,7 +47,7 @@ internal static class Launcher
         {
             if (args.Length > 0 && args[0] == "--filter")
             {
-                if (error.Message.Contains("профил")) return 4;
+                if (error.Message.Contains("firewall profile")) return 4;
                 if (error.Message.Contains("bf6.exe")) return 5;
                 return 1;
             }
@@ -65,22 +67,22 @@ internal static class Launcher
             shell.Runspace = runspace;
             if (selection != null)
             {
-                shell.AddScript(Resource("Matchmaking.ps1"), false)
+                shell.AddScript(Resource("MatchmakingFilter.ps1"), false)
                     .AddParameter("Selection", selection)
-                    .AddParameter("Snapshot", Resource("ec2.json"))
+                    .AddParameter("Snapshot", Resource("aws-ec2-ranges.json"))
                     .AddParameter("Locations", Resource("locations.json"))
-                    .AddParameter("FirewallCode", Resource("Firewall.ps1"));
+                    .AddParameter("FirewallCode", Resource("FirewallRules.ps1"));
                 var applied = shell.Invoke();
                 if (applied.Count != 1 || !(applied[0].BaseObject is bool))
-                    throw new InvalidOperationException("Не удалось получить состояние фильтра Windows.");
+                    throw new InvalidOperationException("Could not verify the Windows Firewall rules.");
                 return (bool)applied[0].BaseObject ? 0 : 2;
             }
-            shell.AddScript(Resource("Catalog.ps1"), false)
+            shell.AddScript(Resource("MainWindow.ps1"), false)
                 .AddParameter("AppVersion", AppVersion)
-                .AddParameter("OcrCode", Resource("GamePing.ps1"))
-                .AddParameter("FirewallCode", Resource("Firewall.ps1"))
+                .AddParameter("OcrCode", Resource("ServerBrowserOcr.ps1"))
+                .AddParameter("FirewallCode", Resource("FirewallRules.ps1"))
                 .AddParameter("Locations", Resource("locations.json"))
-                .AddParameter("Layout", Resource("Catalog.xaml"))
+                .AddParameter("Layout", Resource("MainWindow.xaml"))
                 .AddParameter("ExecutablePath", executable);
             if (selfTest)
                 shell.AddParameter("SelfTest");
