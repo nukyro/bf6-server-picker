@@ -3,6 +3,6 @@
 *.cs text eol=lf
 *.xaml text eol=lf
 *.json text eol=lf
-**/ec2.json linguist-generated=true
+/src/aws-ec2-ranges.json linguist-generated=true
 *.exe binary
 *.zip binary

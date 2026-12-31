@@ -1,90 +1,95 @@
 # BF6 Server Picker
 
-**[↓ Скачать ZIP](https://github.com/nukyro/bf6-server-picker/releases/latest/download/BF6-Server-Picker-Windows.zip)** · [v1.0.0](https://github.com/nukyro/bf6-server-picker/releases/tag/v1.0.0) · [English](README.en.md)
+Pick matchmaking locations in Battlefield 6, compare latency to AWS, and find Portal servers with open slots. This portable Windows app covers **24 locations across 7 regions**.
 
-Портативная утилита для Battlefield 6 на Windows. Выбери города для подбора матчей, сравни задержку до узлов AWS или найди сервер Portal по карте, режиму и числу свободных мест. В списке **24 локации в 7 регионах**. Установка и VPN не нужны.
+**[Download for Windows](https://github.com/nukyro/bf6-server-picker/releases/latest/download/BF6-Server-Picker-Windows.zip)** &nbsp; · &nbsp; [Release notes](https://github.com/nukyro/bf6-server-picker/releases/tag/v1.0.0) &nbsp; · &nbsp; [Build from source](#build-from-source) &nbsp; · &nbsp; [Report a bug](https://github.com/nukyro/bf6-server-picker/issues/new/choose)
 
 > [!IMPORTANT]
-> **Закрытие окна не отключает фильтр.** Чтобы вернуть обычный подбор, открой пикер, нажми **Отключить фильтр** и подтверди запрос Windows. Сделай это перед удалением программы.
+> **Closing the app leaves the filter active.** To restore normal matchmaking, choose **Disable filter** and approve the Windows prompt. Do this before deleting the app. You can remove the rules offline, even after uninstalling BF6.
 
-## Первый запуск
+## Quick start
 
-1. Распакуй ZIP и открой `BF6 Server Picker.exe`.
-2. На вкладке **Локации** выбери регион. Нажми **Только** рядом с одним городом или отметь несколько. Можно выбирать города из разных регионов.
-3. Нажми **Применить в BF6**. Подтверди запрос администратора и при необходимости укажи файл `bf6.exe`.
-4. Проверь статус в правом верхнем углу. Если игра уже запущена, перезапусти её.
+1. Extract the ZIP and run `BF6 Server Picker.exe`. No installation is required.
+2. In **Locations**, pick a region. Click **Only** beside one city or check several cities across regions.
+3. Leave **Strict filter** off for your first match. Click **Apply to BF6**, approve the administrator prompt and locate `bf6.exe` if asked.
+4. Check the status in the upper right. Restart BF6 if it was running.
 
-Для первого матча оставь **Строгий фильтр** выключенным. Кнопка **Очистить** снимает галочки, не меняя действующие правила.
+**Clear** changes your selection without touching the active filter. To switch locations, make a new selection and click **Apply to BF6** again.
 
-## Как выбрать режим
+## Choose a filter
 
-| Режим | Что происходит |
+The picker uses Windows Firewall to control outbound UDP traffic from `bf6.exe`. It leaves TCP, other apps, system routing and proxy settings unchanged. Applying or removing rules requires administrator approval.
+
+| Mode | Effect |
 | --- | --- |
-| Локации | Пикер блокирует известные сети EC2 остальных городов из списка. Неизвестные сети остаются доступны. |
-| Строгий фильтр | Внешний UDP-трафик игры разрешён только к сетям EC2 выбранных городов. |
-| По IP | Список из 1–16 адресов IPv4 или IPv6 без портов заменяет выбор городов. Разделяй адреса запятыми или переносами строк. |
+| Locations | Blocks known EC2 networks for unselected cities in the list. Unlisted networks remain reachable. |
+| Strict filter | Allows external UDP traffic only to the EC2 networks of selected cities. |
+| IP filter | Replaces the location filter with 1–16 IPv4 or IPv6 addresses. Omit port numbers and separate addresses with commas or line breaks. |
 
-Пикер создаёт правила брандмауэра Windows для исходящего UDP-трафика `bf6.exe`. TCP, другие программы, маршруты и системный прокси он не меняет. Права администратора нужны для применения и снятия правил.
-
-**Конкретный матч назначает EA.** Сети EC2 не гарантируют, что в выбранном городе есть активный сервер. Если подбор зависает или пропал голосовой чат, отключи фильтр, перезапусти игру и попробуй обычный режим с несколькими городами.
-
-## Как найти конкретный сервер
-
-На вкладке **Серверы** введи название, карту или режим. Включи **Есть места**, выбери строку и нажми **Копировать и перейти в BF6**. Вставь название в поиск игрового списка и подключись вручную.
-
-- **Все локации** показывает в том числе записи без известного города.
-- **Избранное** сохраняет серверы для быстрого поиска. Оно не влияет на подбор.
-- **Пинг AWS** измеряет задержку до регионального узла по HTTPS. Некоторые города делят один узел. Например, у Варшавы и Франкфурта общий замер и разные сети.
-- **Пинг BF6** берётся из видимых строк игрового списка. Оставь вкладку **Серверы** открытой и переключись в игру. Если значение не появилось, попробуй безрамочный режим.
+EA assigns each match. A city in the AWS data may have no active BF6 servers. If matchmaking times out or voice chat stops working, disable the filter, restart BF6 and try several nearby cities with **Strict filter** off.
 
 <details>
-<summary><strong>Все 24 локации</strong></summary>
+<summary><strong>All 24 locations</strong></summary>
 
-| Регион | Локации |
+| Region | Locations |
 | --- | --- |
-| Европа | Варшава, Дублин, Лондон, Мадрид, Париж, Стокгольм, Франкфурт |
-| Северная Америка | Атланта, Вашингтон / Ашберн, Даллас, Колумбус, Орегон, Сан-Хосе, Сиэтл, Чикаго |
-| Южная Америка | Сан-Паулу |
-| Азия | Гонконг, Мумбаи, Сеул, Сингапур, Токио |
-| Ближний Восток | Бахрейн |
-| Океания | Сидней |
-| Африка | Кейптаун |
+| Europe | Dublin · Frankfurt · London · Madrid · Paris · Stockholm · Warsaw |
+| North America | Ashburn, VA · Atlanta · Chicago · Columbus · Dallas · Oregon · San Jose · Seattle |
+| South America | São Paulo |
+| Asia | Hong Kong · Mumbai · Seoul · Singapore · Tokyo |
+| Middle East | Bahrain |
+| Oceania | Sydney |
+| Africa | Cape Town |
 
 </details>
 
-<details>
-<summary><strong>Данные и сетевые запросы</strong></summary>
+## Find a Portal server
 
-Список серверов Portal загружается через [GameTools](https://api.gametools.network/). При недоступности сервиса пикер показывает последнюю сохранённую выборку. Portal не публикует IP-адреса серверов в этом каталоге.
+Open **Servers** and search by name, map or mode. Use **Open slots** to hide full servers and **All locations** to include servers without a listed city. Save a server with **Add to favorites**.
 
-Пока открыта вкладка **Серверы** и игра на переднем плане, пикер распознаёт текст игрового окна локально через Windows OCR. Кадры не сохраняются и не отправляются на сервер. Настройки, избранное и кэш лежат в `%LOCALAPPDATA%\BF6ServerPicker`.
+To join, select **Copy name and switch to BF6**. Paste the name into the in-game server browser and join manually. Saving a favorite leaves your matchmaking filter unchanged.
 
-В сборку включены [диапазоны AWS](https://ip-ranges.amazonaws.com/ip-ranges.json) от **21 декабря 2026 года**. Адреса со временем меняются. Снять фильтр можно без сети и без установленной игры.
+| Ping reading | What it measures |
+| --- | --- |
+| **Test ping** in Locations | HTTPS latency to an AWS endpoint. Some cities share one endpoint, including Warsaw and Frankfurt. Actual match latency can differ. |
+| **BF6 ping** in Servers | Ping shown in the in-game browser. Leave **Servers** open and bring BF6 to the foreground. If readings stay blank, try borderless mode. |
 
-</details>
+## Data and privacy
 
-## Сборка и проверка
+- The [GameTools API](https://api.gametools.network/) supplies the Portal catalog. If the service is unavailable, the app can show cached results. The catalog does not expose server IP addresses.
+- While **Servers** is open and BF6 has focus, Windows OCR reads the game window locally. The app does not save or upload captured frames.
+- The app keeps your selections, favorites and cache in `%LOCALAPPDATA%\BF6ServerPicker`.
+- The bundled [AWS address ranges](https://ip-ranges.amazonaws.com/ip-ranges.json) are dated **December 21, 2026**. Allocations can change over time.
 
-Скачай исходники и закрой запущенную копию пикера. В корне проекта открой **Windows PowerShell 5.1**. Скрипт использует компилятор .NET Framework, который входит в Windows.
+## Build from source
+
+Close any running copy. From the repository root, run these commands in **Windows PowerShell 5.1** on 64-bit Windows. The build uses the .NET Framework compiler included with Windows.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Исходники\Build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1
 & '.\BF6 Server Picker.exe' --version | Out-String
 ```
 
-Проверка фильтра работает в памяти. Встроенный тест интерфейса запрашивает каталог Portal и требует доступа к интернету. Обе проверки оставляют правила брандмауэра без изменений.
+The filter tests use in-memory rules. The interface self-test queries the live Portal catalog and requires internet access. Neither test modifies Windows Firewall.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Исходники\Test-Filter.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-Filter.ps1
 & '.\BF6 Server Picker.exe' --self-test | Out-String
 ```
 
-Чтобы проверить скачанный архив, сравни вывод команды с файлом `SHA256SUMS.txt` из [того же релиза](https://github.com/nukyro/bf6-server-picker/releases/latest).
+<details>
+<summary><strong>Verify a download</strong></summary>
+
+Download `SHA256SUMS.txt` from [the same release](https://github.com/nukyro/bf6-server-picker/releases/latest). Compare the ZIP entry with the output of this command in your downloads folder.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath '.\BF6-Server-Picker-Windows.zip'
 ```
 
-[Сообщить об ошибке](https://github.com/nukyro/bf6-server-picker/issues/new/choose) &nbsp; · &nbsp; [Список серверов в Battlefield 6](https://www.ea.com/games/battlefield/battlefield-6/news/server-browser-explained-guide)
+The second entry is for the extracted executable.
 
-<sub>Независимая утилита для игроков. Проект не связан с EA, DICE или Amazon.</sub>
+</details>
+
+---
+
+<sub>Independent community project. No affiliation with EA, DICE or Amazon.</sub>
