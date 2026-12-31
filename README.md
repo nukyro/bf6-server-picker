@@ -2,7 +2,7 @@
 
 Pick matchmaking locations in Battlefield 6, compare latency to AWS, and find Portal servers with open slots. This portable Windows app covers **24 locations across 7 regions**.
 
-**[Download for Windows](https://github.com/nukyro/bf6-server-picker/releases/latest/download/BF6-Server-Picker-Windows.zip)** &nbsp; · &nbsp; [Release notes](https://github.com/nukyro/bf6-server-picker/releases/tag/v1.0.0) &nbsp; · &nbsp; [Build from source](#build-from-source) &nbsp; · &nbsp; [Report a bug](https://github.com/nukyro/bf6-server-picker/issues/new/choose)
+**[↓ Download for Windows](https://github.com/nukyro/bf6-server-picker/releases/latest/download/BF6-Server-Picker-Windows.zip)** &nbsp; · &nbsp; [v1.0.0](https://github.com/nukyro/bf6-server-picker/releases/tag/v1.0.0) &nbsp; · &nbsp; [Troubleshooting](#troubleshooting) &nbsp; · &nbsp; [Build from source](#build-from-source)
 
 > [!IMPORTANT]
 > **Closing the app leaves the filter active.** To restore normal matchmaking, choose **Disable filter** and approve the Windows prompt. Do this before deleting the app. You can remove the rules offline, even after uninstalling BF6.
@@ -26,7 +26,7 @@ The picker uses Windows Firewall to control outbound UDP traffic from `bf6.exe`.
 | Strict filter | Allows external UDP traffic only to the EC2 networks of selected cities. |
 | IP filter | Replaces the location filter with 1–16 IPv4 or IPv6 addresses. Omit port numbers and separate addresses with commas or line breaks. |
 
-EA assigns each match. A city in the AWS data may have no active BF6 servers. If matchmaking times out or voice chat stops working, disable the filter, restart BF6 and try several nearby cities with **Strict filter** off.
+EA assigns each match. A city in the AWS data may have no active BF6 servers.
 
 <details>
 <summary><strong>All 24 locations</strong></summary>
@@ -53,6 +53,31 @@ To join, select **Copy name and switch to BF6**. Paste the name into the in-game
 | --- | --- |
 | **Test ping** in Locations | HTTPS latency to an AWS endpoint. Some cities share one endpoint, including Warsaw and Frankfurt. Actual match latency can differ. |
 | **BF6 ping** in Servers | Ping shown in the in-game browser. Leave **Servers** open and bring BF6 to the foreground. If readings stay blank, try borderless mode. |
+
+## Troubleshooting
+
+<details>
+<summary><strong>Matchmaking times out or voice chat stops working</strong></summary>
+
+Choose **Disable filter** and restart BF6. Check that matchmaking works, then select several nearby cities with **Strict filter** off. Click **Apply to BF6** and restart the game.
+
+</details>
+
+<details>
+<summary><strong>Two cities show the same ping</strong></summary>
+
+Warsaw and Frankfurt have separate matchmaking ranges but share an AWS test endpoint. **Test ping** shows the same estimate for both. To compare actual server pings, open **Servers** and bring the in-game browser to the foreground.
+
+</details>
+
+<details>
+<summary><strong>The filter is still active after I closed the app</strong></summary>
+
+Open the picker again and choose **Disable filter**. Approve the Windows prompt, then restart the game. If you already deleted the app, [download it again](https://github.com/nukyro/bf6-server-picker/releases/latest) and run it from the extracted folder.
+
+</details>
+
+[Report a bug](https://github.com/nukyro/bf6-server-picker/issues/new/choose) with your app version, Windows version and active filter. Remove IP addresses and personal file paths before posting.
 
 ## Data and privacy
 
