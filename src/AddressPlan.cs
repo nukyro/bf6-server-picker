@@ -15,6 +15,10 @@ namespace Bf6ServerPicker
         }
         private readonly Node v4 = new Node(), v6 = new Node();
 
+        /// <summary>
+        /// Parse up to 16 distinct hosts. Normalize before counting so equivalent
+        /// IPv6 spellings take a single slot. A bad token rejects the whole list.
+        /// </summary>
         public static string[] ParseHosts(string input)
         {
             var hosts = new List<string>();
@@ -35,6 +39,10 @@ namespace Bf6ServerPicker
             return hosts.ToArray();
         }
 
+        /// <summary>
+        /// Record a subnet or a single host. A narrower prefix overrides its
+        /// parent. If the same prefix appears twice, a block wins in either order.
+        /// </summary>
         public void Add(string cidr, bool allow)
         {
             string[] parts = cidr.Split('/');
@@ -102,6 +110,11 @@ namespace Bf6ServerPicker
             }
         }
 
+        /// <summary>
+        /// Return the inclusive IPv4 and IPv6 ranges to block. The location
+        /// filter leaves unmatched networks open. Strict and IP filters close
+        /// them. Loopback and unspecified addresses are excluded in both cases.
+        /// </summary>
         public string[] BlockRanges(bool defaultAllow = false)
         {
             Add("0.0.0.0", true);
