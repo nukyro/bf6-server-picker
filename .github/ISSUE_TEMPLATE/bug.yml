@@ -1,0 +1,43 @@
+name: Сообщить об ошибке
+description: Проблема с запуском, фильтром, пингом или каталогом серверов
+title: "[Ошибка] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Если игра перестала находить матчи, нажмите **Отключить фильтр** и перезапустите BF6.
+        Отчёт будет публичным. Уберите личные данные, IP-адреса и пути с именем пользователя.
+  - type: input
+    id: version
+    attributes:
+      label: Версии пикера и Windows
+      placeholder: "v1.0.0, Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Где возникла проблема?
+      options:
+        - Запуск или сборка
+        - Применение или отключение фильтра
+        - Замер пинга
+        - Каталог Portal или избранное
+        - Распознавание списка BF6
+        - Другое
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как повторить ошибку?
+      description: Укажите вкладку, режим и действия по порядку.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что ожидали и что произошло?
+      description: Если появилось сообщение об ошибке, приведите его текст без личных данных.
+    validations:
+      required: true
