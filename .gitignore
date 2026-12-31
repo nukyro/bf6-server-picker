@@ -1,0 +1,18 @@
+# Local build and release artifacts
+/BF6 Server Picker.exe
+/*.zip
+/*.rar
+/SHA256SUMS.txt
+/*.pdb
+/Локации.png
+/Серверы.png
+
+# Editors and local files
+.vs/
+.vscode/
+.idea/
+*.user
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
