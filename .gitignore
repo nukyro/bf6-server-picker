@@ -4,6 +4,14 @@
 /*.rar
 /SHA256SUMS.txt
 /*.pdb
+/artifacts/
+/release/
+
+# Local settings, saved servers and diagnostics copied in for testing
+/picker3.json
+/servers.json
+/catalog.json
+*.dmp
 
 # Editor and operating system files
 .vs/
