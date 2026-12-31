@@ -6,3 +6,8 @@
 /src/aws-ec2-ranges.json linguist-generated=true
 *.exe binary
 *.zip binary
+
+# Keep repository metadata out of source archives.
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
