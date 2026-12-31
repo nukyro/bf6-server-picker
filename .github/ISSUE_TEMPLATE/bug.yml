@@ -27,11 +27,22 @@ body:
         - Other
     validations:
       required: true
+  - type: dropdown
+    id: filter
+    attributes:
+      label: Which filter was active?
+      description: Use the status in the upper right. Changing the selection alone does not apply a filter.
+      options:
+        - Filter off
+        - Filter (locations)
+        - Strict filter
+        - IP filter
+        - Not sure
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Include the tab, filter mode and steps in order.
+      description: List the tab, the locations you chose and the actions that trigger the problem. Leave out IP addresses.
     validations:
       required: true
   - type: textarea
