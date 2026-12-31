@@ -53,7 +53,21 @@ foreach ($ip in '192.0.2.9','192.0.2.10','2001:db8::1','127.0.0.1','::1') {
 foreach ($ip in '192.0.2.8','192.0.2.11','2001:db8::','2001:db8::2','8.8.8.8') {
     if (!(Test-AddressInRange $ip $manual.Ranges)) { throw "Unexpected exception $ip" }
 }
-foreach ($choice in 'city=invalid','only=','ip=invalid','ip=127.0.0.1','ip=','ip=192.0.2.2:3000','ip=192.0.2.2/24') {
+# Equivalent IPv6 spellings must not consume two of the 16 available slots.
+$limit = @(1..15 | ForEach-Object { "192.0.2.$_" }) + '2001:db8::1'
+$fullList = ($limit -join ',') + ',2001:0db8:0:0:0:0:0:1'
+$fullPlan = Get-Plan "ip=$fullList"
+foreach ($ip in $limit) {
+    if (Test-AddressInRange $ip $fullPlan.Ranges) { throw "Blocked a selected host at the limit: $ip" }
+}
+if (!(Test-AddressInRange '192.0.2.16' $fullPlan.Ranges)) { throw 'Allowed a host outside the list' }
+
+$invalidChoices = @(
+    'city=invalid', 'only=', 'ip=invalid', 'ip=127.0.0.1', 'ip=', 'ip=192.0.2.2:3000',
+    'ip=192.0.2.2/24', 'ip=::1', 'ip=::', 'ip=0.0.0.0', 'ip=::ffff:192.0.2.9',
+    'ip=224.0.0.1', 'ip=ff02::1', 'ip=192.0.2.1,invalid', "ip=$fullList,192.0.2.16"
+)
+foreach ($choice in $invalidChoices) {
     $rejected = $false
     try { [void](Get-Plan $choice) } catch { $rejected = $true }
     if (!$rejected) { throw "Accepted $choice" }
@@ -110,4 +124,4 @@ $simulateFailure = $false
 if ($fakeRules.Count -ne [Math]::Ceiling($single.Ranges.Count / 100)) { throw 'Missing groups' }
 [void](Set-PickerRules -Selection 'reset')
 if ($fakeRules.Count) { throw 'Reset failed' }
-"OK: EC2 $($aws.createDate), $($places.Count) locations in both modes, Frankfurt $($fra.Ranges.Count) ranges, Frankfurt + London $($pair.Ranges.Count) ranges, IP, Windows syntax, staging, rollback and reset."
+"OK: EC2 $($aws.createDate), $($places.Count) locations in both modes, Frankfurt $($fra.Ranges.Count) ranges, Frankfurt + London $($pair.Ranges.Count) ranges, IP limits, Windows syntax, staging, rollback and reset."
