@@ -1,43 +1,43 @@
-name: Сообщить об ошибке
-description: Проблема с запуском, фильтром, пингом или каталогом серверов
-title: "[Ошибка] "
+name: Report a bug
+description: Report a problem with startup, filtering, ping or the Portal browser.
+title: "[Bug] "
 body:
   - type: markdown
     attributes:
       value: |
-        Если игра перестала находить матчи, нажмите **Отключить фильтр** и перезапустите BF6.
-        Отчёт будет публичным. Уберите личные данные, IP-адреса и пути с именем пользователя.
+        If BF6 cannot find a match, choose **Disable filter** and restart the game.
+        This report will be public. Remove private details, IP addresses and paths containing your username.
   - type: input
     id: version
     attributes:
-      label: Версии пикера и Windows
+      label: App and Windows versions
       placeholder: "v1.0.0, Windows 11"
     validations:
       required: true
   - type: dropdown
     id: area
     attributes:
-      label: Где возникла проблема?
+      label: Which part of the app is affected?
       options:
-        - Запуск или сборка
-        - Применение или отключение фильтра
-        - Замер пинга
-        - Каталог Portal или избранное
-        - Распознавание списка BF6
-        - Другое
+        - Startup or build
+        - Applying or disabling filters
+        - AWS latency
+        - Portal browser or favorites
+        - In-game ping or OCR
+        - Other
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Как повторить ошибку?
-      description: Укажите вкладку, режим и действия по порядку.
+      label: Steps to reproduce
+      description: Include the tab, filter mode and steps in order.
     validations:
       required: true
   - type: textarea
     id: result
     attributes:
-      label: Что ожидали и что произошло?
-      description: Если появилось сообщение об ошибке, приведите его текст без личных данных.
+      label: Expected and actual behavior
+      description: Include any error message after removing personal details.
     validations:
       required: true
